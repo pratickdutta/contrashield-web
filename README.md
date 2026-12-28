@@ -8,6 +8,10 @@
 
 Seeded, reproducible invariant testing for Soroban token contracts on Stellar.
 
+### [Live: contrashield.up.railway.app](https://contrashield.up.railway.app)
+
+[![CI](https://github.com/pratickdutta/contrashield-web/actions/workflows/ci.yml/badge.svg)](https://github.com/pratickdutta/contrashield-web/actions/workflows/ci.yml)
+
 ![Stellar](https://img.shields.io/badge/Stellar-testnet-000000?logo=stellar)
 ![Soroban SDK](https://img.shields.io/badge/soroban--sdk-30-c4120a)
 ![Node](https://img.shields.io/badge/Node-24-339933?logo=nodedotjs&logoColor=white)
@@ -23,7 +27,15 @@ Seeded, reproducible invariant testing for Soroban token contracts on Stellar.
 
 ## Contents
 
-[The idea](#the-idea) · [What it does](#what-it-does) · [Architecture](#architecture) · [How a trial works](#how-a-trial-works) · [Contracts](#smart-contracts) · [API](#api) · [Run it](#run-it) · [Deploy](#deploy) · [Security](#security) · [Limits](#limits) · [Layout](#project-layout)
+[Description](#description) · [The idea](#the-idea) · [What it does](#what-it-does) · [Architecture](#architecture) · [How a trial works](#how-a-trial-works) · [Contracts](#smart-contracts) · [API](#api) · [Run it](#run-it) · [Deploy](#deploy) · [Security](#security) · [Limits](#limits) · [Layout](#project-layout)
+
+## Description
+
+ContraShield is a web tool that tries to break a Soroban token contract before someone else does. You give it a compiled contract (the bundled sample, your own `.wasm`, or a testnet contract ID) and pick a rule that must never be false. The server deploys the contract into the Soroban host, sends it thousands of seeded random calls and checks the rule after each one. When the rule breaks, you get the shortest list of calls that reproduces it. You can then record the result on Stellar testnet with your own wallet, co-signed by the server.
+
+It is for Soroban developers who have unit tests and want to know what those tests did not think of.
+
+[Pitch deck](docs/pitch-deck.pdf) · [Written submission](docs/SUBMISSION.md)
 
 ## The idea
 
@@ -86,7 +98,8 @@ flowchart LR
 | Frontend | TypeScript, React 19, Three.js, Lenis, Base UI, Phosphor Icons, Freighter API, Vite 8, prerendered pages |
 | Backend | Node 24 `node:http`, `@stellar/stellar-sdk` |
 | Runner and contracts | Rust, `soroban-sdk` 30, `soroban-spec`, Stellar CLI |
-| Hosting | Docker (one instance), `render.yaml` blueprint |
+| Hosting | Docker on Railway (one instance) |
+| CI/CD | GitHub Actions; Railway deploys `main` |
 
 ## How a trial works
 
@@ -172,9 +185,17 @@ Set these in your shell or your host's settings. All are optional locally.
 
 ## Deploy
 
-The [`Dockerfile`](Dockerfile) builds the contract, the runner and the site. On [Render](https://render.com/): **New > Blueprint**, pick this repo, enter `STELLAR_SECRET`, apply. The free plan is slow for long trials.
+The [`Dockerfile`](Dockerfile) builds the contract, the runner and the site. On [Railway](https://railway.com/): deploy from this GitHub repo, then set these variables:
 
-`render.yaml` carries this project's registry. It accepts only this project's attester key, so a fork must deploy its own registry and change `REGISTRY_ID`.
+```text
+PORT=8080
+REGISTRY_ID=CC4XEZUHFWMHPTIWPJFMKGC5MN4JCS4GMXN5FWQAXKAOGLGPOQFX4H6C
+TRUST_PROXY=1
+CLIENT_IP_HEADER=x-real-ip
+STELLAR_SECRET=<testnet secret, set only in Railway>
+```
+
+Generate a domain for port `8080`, and turn on **Wait for CI** in the service settings so a failing commit is not deployed. The registry accepts only this project's attester key, so a fork must deploy its own and change `REGISTRY_ID`.
 
 ## Security
 
@@ -204,7 +225,7 @@ docs/        PRD, architecture, security, frontend spec, tickets, PDF guide
 scripts/     code-built models, textures and fonts
 ```
 
-More: [How it works (PDF)](docs/ContraShield-How-It-Works.pdf) · [Architecture](docs/TECHNICAL-ARCHITECTURE.md) · [Credits](CREDITS.md)
+More: [Pitch deck](docs/pitch-deck.pdf) · [Submission](docs/SUBMISSION.md) · [Logo](docs/logo/) · [Architecture](docs/TECHNICAL-ARCHITECTURE.md) · [Credits](CREDITS.md)
 
 ![The armour page: each part stands for one question about a rule](docs/images/armour.jpg)
 
