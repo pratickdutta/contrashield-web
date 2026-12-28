@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="ContraShield mark">
+  <rect width="200" height="200" rx="36" fill="#0d0c0c"/>
+  <circle cx="100" cy="100" r="72" fill="#c4120a"/>
+  <path fill="#f3ede6" d="M70 56h18v96H70zM91 49h18v103H91zM112 56h18v96h-18z"/>
+  <g transform="rotate(-32 100 110)" stroke="#f3ede6" stroke-width="3" stroke-linejoin="round" fill="#0d0c0c">
+    <path d="M10 106h66v8H10z"/>
+    <path d="M74 110l13-11 41 11-41 11z"/>
+    <path fill="#c4120a" d="M68 104h7v12h-7z"/>
+  </g>
+</svg>
