@@ -61,7 +61,6 @@ export function Footer() {
       <a className="brand" href="/"><Mark />{brand.name}</a>
       <nav aria-label="Footer"><a href="/">Home</a>{pages.map(([id, label, href]) => <a key={id} href={href}>{label}</a>)}<a href="/notes/#credits">Credits</a></nav>
       <span><Ja>矛盾</Ja> mujun, contradiction</span>
-      <p className="dim">{brand.legal}</p>
     </footer>
   )
 }

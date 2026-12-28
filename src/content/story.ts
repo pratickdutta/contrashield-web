@@ -1,4 +1,4 @@
-export const brand = { name: 'ContraShield', note: 'Test results are evidence, not proof.', legal: 'A testing tool, not a security audit.' }
+export const brand = { name: 'ContraShield', note: 'Test results are evidence, not proof.' }
 
 /** Section order. `len` is the scroll length in small-viewport heights on desktop; phones use 80%. */
 export const sections = [
@@ -45,7 +45,7 @@ export const copy = {
   trials: { h: 'Then the arrows come', p: 'Each arrow stands for random calls. After every call, the rule is checked again.', cap: 'random calls, simulated', tell: 'Look down.', pic: 'Groups of arrows strike a standing wooden shield until its right board splits and light comes through.', pic2: 'The lake is still. The water shows a horned figure where the ronin stands.' },
   yokai: { h: 'The reflection is wrong', p: 'An account paid itself, and 40 tokens came from nowhere. In folklore, a yokai is a spirit that hides in ordinary things. This one hid in one line.', pic: 'The horned figure now stands on the rock with a white mane, and the calm ronin is only the reflection.' },
   trace: { h: 'Thirty-one calls. Two matter.', p: 'Every call that is not needed sinks. What is left is the shortest way to break the rule.', pic: 'Thirty-one stepping stones cross the lake. All but two sink.' },
-  mend: { h: 'One line is mended', p: 'The balance is now read after the debit. The gold marks where the shield broke. The same trials run again. In 20,000 simulated calls, the rule holds.', pic: 'The split in the shield closes from the bottom up. Thin, branching lines of gold hold it together.' },
+  mend: { h: 'One line is mended', p: 'The balance is now read after the debit. The gold marks where the shield broke. The same trials run again. In 5,000 calls, the rule holds.', pic: 'The split in the shield closes from the bottom up. Thin, branching lines of gold hold it together.' },
   bridge: { h: 'Knock on a stone bridge before you cross it', p: 'A Japanese proverb about being careful, even with things that look solid. Knock on a stone to see a rule you could test.', cap: 'Example rules. Yours depend on your contract.', pic: 'A bridge of five stone slabs crosses the lake below a waterfall. A lantern burns on the far side.' },
   armour: { h: 'Five pieces, five questions', link: 'See the armour and the spear' },
   evidence: { h: 'What a held rule means', p: 'The rule held in every call that ran. That is evidence, not proof. A bug can still hide in a call nobody tried.', pic: 'The ronin seen from behind, looking at the red sun.' },
