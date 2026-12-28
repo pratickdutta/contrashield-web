@@ -9,4 +9,4 @@ Browser -> Node 24 server (`server/`) -> trial runner (`contracts/harness`, nati
 - **Testnet:** registry `CC4XEZUHFWMHPTIWPJFMKGC5MN4JCS4GMXN5FWQAXKAOGLGPOQFX4H6C`; sample as written `CDL2FMAZY3CBAOIRPRHWAQOHXWKTIN5Z3BAFA7WVX622AYJLSKTHCZLD`.
 - **Data:** no database; rate-limit counters in memory.
 - **Run:** `npm install`, `npm run wasm`, `npm run contracts`, `npm run build`, `npm start`. Env: `PORT`, `HOST`, `STELLAR_SECRET`, `REGISTRY_ID`, `TRUST_PROXY`, `CLIENT_IP_HEADER`.
-- **Hosting:** `Dockerfile`, one instance.
+- **Hosting:** Railway builds the `Dockerfile` (`railway.json`), one instance. CI: GitHub Actions (`.github/workflows/ci.yml`).

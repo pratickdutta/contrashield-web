@@ -3,7 +3,7 @@
 - **Accounts, database:** none. Every visitor has the same rights.
 - **Untrusted code does run:** uploaded and testnet `.wasm` runs in a child process inside the Soroban host. On Linux it is capped at 200 MB (`prlimit`), runs at low priority with an empty environment, and is killed after 45 s. It shares the server's user account.
 - **Limits:** JSON only; Content-Length required; body 180 KB (contract 128 KB); 20 requests a minute per visitor (IPv6 by /64); one trial at a time; 500 to 5,000 calls; a trial stops when the visitor leaves; same-origin POST only.
-- **Behind Render:** set `TRUST_PROXY=1` and `CLIENT_IP_HEADER=cf-connecting-ip`, then check that two networks get separate limits.
+- **Behind Railway:** set `TRUST_PROXY=1` and `CLIENT_IP_HEADER=x-real-ip`, then check that two networks get separate limits.
 - **Signing:** `STELLAR_SECRET` is a testnet-only key, set in the host's environment, never in a file. It co-signs only the exact `record` call the server built. The visitor signs and pays.
 - **Records:** mean "this code gave this result in this trial". The mended sample is not recorded. A contract can detect the test environment.
 - **Headers:** CSP (inline script by hash), nosniff, frame deny, referrer and permissions policy, HSTS; `no-store` on API and errors.
