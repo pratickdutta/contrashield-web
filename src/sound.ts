@@ -7,7 +7,7 @@ export const muted = () => off
 export const hush = () => track?.pause()
 export function setMuted(m: boolean) { off = m; if (m) hush(); try { localStorage.setItem(KEY, m ? 'off' : 'on') } catch { /* the choice lasts for this page only */ } dispatchEvent(new CustomEvent('soundchange', { detail: m })) }
 /** Length of the track in seconds. */
-export const seconds = () => (track && Number.isFinite(track.duration) ? track.duration : 5.9)
+const seconds = () => (track && Number.isFinite(track.duration) ? track.duration : 5.9)
 /** Fetches the track. The browser moves on to the second file by itself when the first is missing. */
 function prepare() {
   if (track) return track

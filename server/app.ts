@@ -125,7 +125,7 @@ export function app({ dist, run, bin = '', sample = '', chain, perMinute = 20, a
     if (!ip) return
     let q: TrialRequest | null = null
     try { q = parseRequest(JSON.parse(await read(req))) } catch { /* not JSON, or the sender left */ }
-    if (!q) return json(res, 400, { error: 'Check the contract, the calls (500 to 20,000) and the seed.' })
+    if (!q) return json(res, 400, { error: 'Check the contract, the calls (500 to 5,000) and the seed.' })
     if (!ready) return json(res, 503, { error: 'The trial runner is not built on this server.' })
     if (q.source === 'testnet' && !chain) return json(res, 503, { error: 'Testnet is not set up on this server.' })
     if (res.destroyed) return

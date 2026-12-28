@@ -1,0 +1,213 @@
+<div align="center">
+
+<img src="public/mark.svg" width="72" alt="ContraShield mark">
+
+# ContraShield
+
+**Challenge every contract. Protect every state.**
+
+Seeded, reproducible invariant testing for Soroban token contracts on Stellar.
+
+![Stellar](https://img.shields.io/badge/Stellar-testnet-000000?logo=stellar)
+![Soroban SDK](https://img.shields.io/badge/soroban--sdk-30-c4120a)
+![Node](https://img.shields.io/badge/Node-24-339933?logo=nodedotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)
+![Three.js](https://img.shields.io/badge/Three.js-0.188-000000?logo=threedotjs)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+![ContraShield home page](docs/images/home.jpg)
+
+</div>
+
+> A testing tool, not a security audit. Test results are evidence, not proof.
+
+## Contents
+
+[The idea](#the-idea) · [What it does](#what-it-does) · [Architecture](#architecture) · [How a trial works](#how-a-trial-works) · [Contracts](#smart-contracts) · [API](#api) · [Run it](#run-it) · [Deploy](#deploy) · [Security](#security) · [Limits](#limits) · [Layout](#project-layout)
+
+## The idea
+
+矛盾 (*mujun*, "contradiction") joins the characters for spear and shield: a spear that pierces anything, and a shield that nothing pierces. Both claims cannot be true.
+
+A token contract makes the same kind of claim: *"my balances always add up to my supply."* Unit tests check the cases the author thought of. ContraShield throws thousands of random calls at the compiled contract, checks the rule after every one, and when it breaks, hands you the shortest list of calls that breaks it.
+
+The bundled sample token passes the obvious tests and still has two flaws:
+
+```text
+mint(G, 100)
+transfer(G, B, 72)
+transfer(B, B, 45)      <- paying yourself creates tokens: supply 100, balances 145
+```
+
+## What it does
+
+| | |
+|---|---|
+| **Test any token** | The bundled sample, your own `.wasm` upload (128 KB max), or a testnet contract ID |
+| **Two rules** | **Supply:** balances add up to everything minted. **Allowance:** nobody spends more than was approved in total |
+| **Reproducible** | Same contract, rule, seed and call count give the same result |
+| **Minimal proof** | A failing run is shrunk until every remaining call is needed |
+| **On-chain record** | Connect [Freighter](https://www.freighter.app/) and record the result on testnet, co-signed by the server |
+| **No accounts, no database** | Nothing to sign up for |
+
+![A broken rule with the shortest list of calls](docs/images/trials.jpg)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["React 19 pages<br/>Three.js scenes, Lenis"]
+    W["Freighter wallet"]
+  end
+  subgraph Server["Node 24 server (node:http)"]
+    S["Static site + API<br/>limits, CSP, rate limit"]
+    R["Trial runner<br/>native Rust child process"]
+    H["Soroban host<br/>runs the untrusted wasm"]
+    C["chain.ts<br/>stellar-sdk"]
+  end
+  subgraph Testnet["Stellar testnet"]
+    RPC["Soroban RPC"]
+    REG["TrialRegistry contract"]
+    T["Your contract"]
+  end
+  UI -- "POST /api/trials" --> S
+  S -- "wasm on stdin" --> R --> H
+  R -- "one line of JSON" --> S
+  S --> C --> RPC
+  RPC -- "fetch code by ID" --> T
+  RPC -- "record()" --> REG
+  UI <-- "sign transaction" --> W
+  UI -- "POST /api/submit" --> S
+```
+
+| Layer | Built with |
+|---|---|
+| Frontend | TypeScript, React 19, Three.js, Lenis, Base UI, Phosphor Icons, Freighter API, Vite 8, prerendered pages |
+| Backend | Node 24 `node:http`, `@stellar/stellar-sdk` |
+| Runner and contracts | Rust, `soroban-sdk` 30, `soroban-spec`, Stellar CLI |
+| Hosting | Docker (one instance), `render.yaml` blueprint |
+
+## How a trial works
+
+1. The server takes the `.wasm` (sample, upload, or fetched from testnet) and passes it to the runner on standard input. It is never written to disk.
+2. The runner reads the contract's own spec to find `mint`, `balance`, `transfer`, `approve`, `transfer_from`, and fills any constructor or `initialize` arguments.
+3. It deploys into a fresh in-memory ledger and sends seeded random calls between 8 accounts, starting a new ledger every 32 calls.
+4. It keeps its own books (what was minted, approved, spent) and checks the rule after every call. It does not trust the contract's answers about these.
+5. On a break it removes calls one at a time while the rule still breaks, then replays the result to confirm it.
+6. If the contract refuses every call of one kind, the answer is **inconclusive**, not "passed".
+
+### Recording a result on testnet
+
+```mermaid
+sequenceDiagram
+  participant V as Visitor
+  participant S as Server
+  participant R as Soroban RPC
+  participant G as TrialRegistry
+  V->>S: run a trial, with wallet address
+  S->>S: trial finishes
+  S->>R: simulate record(...)
+  S->>S: sign only the exact record() call it built
+  S-->>V: transaction to sign
+  V->>V: sign in Freighter
+  V->>S: signed transaction
+  S->>R: submit (record() on this registry only)
+  R->>G: needs the attester and the reporter
+  S-->>V: transaction hash
+```
+
+## Smart contracts
+
+| Contract | Purpose | Testnet |
+|---|---|---|
+| [`registry`](contracts/registry/src/lib.rs) | Public record of results. `record()` needs both the server's and the visitor's signature | [`CC4XEZUH...QFX4H6C`](https://stellar.expert/explorer/testnet/contract/CC4XEZUHFWMHPTIWPJFMKGC5MN4JCS4GMXN5FWQAXKAOGLGPOQFX4H6C) |
+| [`token`](contracts/token/src/lib.rs) | Sample with two deliberate flaws, both off when `mended = true`. **Must not hold value** | [`CDL2FMAZ...KTHCZLD`](https://stellar.expert/explorer/testnet/contract/CDL2FMAZY3CBAOIRPRHWAQOHXWKTIN5Z3BAFA7WVX622AYJLSKTHCZLD) |
+| [`harness`](contracts/harness/src/lib.rs) | Not deployed: the native trial runner | n/a |
+
+To test your own contract it needs `mint(to, amount: i128)` and `balance(id)`, plus `transfer` (supply rule) or `approve` and `transfer_from` (allowance rule).
+
+## API
+
+| Route | Does |
+|---|---|
+| `GET /api/health` | `{ok}`; 503 if the runner is not built |
+| `GET /api/config` | Whether testnet is available, and the registry address |
+| `POST /api/trials` | `{rule, source, calls, seed, wasm?, contractId?, wallet?}`; `rule`: `token` or `allowance`; `source`: `written`, `mended`, `upload`, `testnet`; `calls`: 500 to 5,000; `seed`: 0 to 999999 |
+| `POST /api/submit` | `{xdr}`: submits a signed `record()` transaction |
+
+## Run it
+
+Needs Node 24+, Rust with the `wasm32v1-none` target, and the [Stellar CLI](https://developers.stellar.org/docs/tools/cli).
+
+```sh
+rustup target add wasm32v1-none
+npm install
+npm run wasm        # sample contract
+npm run contracts   # trial runner
+npm run build
+npm start           # http://localhost:8787
+```
+
+For live reload, keep `npm start` running and start `npm run dev` beside it.
+
+```sh
+npm test                 # site and server tests
+npm run test:contracts   # Rust tests (after npm run wasm)
+```
+
+On Windows without the MSVC build tools, set `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnu`.
+
+### Environment
+
+Set these in your shell or your host's settings. All are optional locally.
+
+| Variable | Use |
+|---|---|
+| `PORT`, `HOST` | Listen address (default `127.0.0.1:8787`) |
+| `STELLAR_SECRET` | **Testnet only** key that co-signs records. Never commit it |
+| `REGISTRY_ID` | Registry contract address |
+| `TRUST_PROXY`, `CLIENT_IP_HEADER` | Behind a reverse proxy, for per-visitor rate limits |
+| `TRIAL_BIN`, `SAMPLE_WASM` | Override the built file paths |
+
+## Deploy
+
+The [`Dockerfile`](Dockerfile) builds the contract, the runner and the site. On [Render](https://render.com/): **New > Blueprint**, pick this repo, enter `STELLAR_SECRET`, apply. The free plan is slow for long trials.
+
+`render.yaml` carries this project's registry. It accepts only this project's attester key, so a fork must deploy its own registry and change `REGISTRY_ID`.
+
+## Security
+
+- Uploaded and testnet contracts are untrusted. They run inside the Soroban host, in a child process with an empty environment, a 45 s timeout and, on Linux, a 200 MB memory cap.
+- JSON only, capped bodies, same-origin POST, 20 requests a minute per visitor, one trial at a time.
+- The server never fetches a URL a visitor chose, and never submits anything except `record()` on its own registry.
+- CSP, HSTS, nosniff, frame deny. No cookies, no analytics.
+
+Details and open items: [docs/SECURITY-AND-ACCESS.md](docs/SECURITY-AND-ACCESS.md). This project has not had an independent audit.
+
+## Limits
+
+- Random testing can miss a bug. "Held" means held for these calls with this seed.
+- Every signature is accepted during a trial, so **missing-authorisation bugs are out of scope**.
+- Token-style contracts and the two rules above only.
+- A contract can detect the test environment and behave differently.
+- Records are testnet only.
+
+## Project layout
+
+```text
+contracts/   token (sample), registry, harness (trial runner)
+server/      HTTP server, limits, testnet calls
+src/         pages, components, Three.js world, shared request checks
+tests/       server and rig tests
+docs/        PRD, architecture, security, frontend spec, tickets, PDF guide
+scripts/     code-built models, textures and fonts
+```
+
+More: [How it works (PDF)](docs/ContraShield-How-It-Works.pdf) · [Architecture](docs/TECHNICAL-ARCHITECTURE.md) · [Credits](CREDITS.md)
+
+![The armour page: each part stands for one question about a rule](docs/images/armour.jpg)
+
+## Licence
+
+Code and original artwork: [MIT](LICENSE). Fonts, textures and libraries from others keep their own licences, listed in [CREDITS.md](CREDITS.md).

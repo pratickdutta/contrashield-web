@@ -50,7 +50,7 @@ export function startFilm(root: HTMLElement, on: { load(p: number): void; ready(
     raf = requestAnimationFrame(loop); lenis.raf(now); if (html.scrollHeight !== tops) measure()
     const dt = (now - last) / 1000; last = now
     let g = progress(lenis.animatedScroll); text(g); const i = Math.floor(g)
-    if (calm || !stage) { const id = ids[i] === 'armour' ? 'bridge' : ids[i]; if (calm && film) g = at(id) + film.stillAt[id]; if (!stage && html.classList.contains('flatfilm') && src !== id) { src = id; poster.parentElement!.querySelector('source')!.srcset = `/assets/stills/${id}-m.webp`; poster.src = `/assets/stills/${id}-d.webp` } }
+    if (calm || !stage) { const id = ids[i] === 'armour' ? 'bridge' : ids[i]; if (calm && film) g = at(id) + film.stillAt[id]; if (!stage && src !== id) { src = id; poster.parentElement!.querySelector('source')!.srcset = `/assets/stills/${id}-m.webp`; poster.src = `/assets/stills/${id}-d.webp` } }
     if (!stage || !film || document.hidden) { if (!stage) lay({ unrolled: 0, scroll: g >= at('seal') && g < at('seal') + 1 ? { x: 0, y: 0, scale: null, width: 0, open: 1, ink: 1 } : null, veil: 0, stones: [], kept: [] }); return }
     if (ids[i] === 'armour' && g - i > 0.25 && g - i < 0.6 && !calm) return // the plates cover the scene: rest the graphics card
     if (Math.abs(g - lastG) > 1e-5) dirty = still ? 3 : 1
