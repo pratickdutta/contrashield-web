@@ -20,7 +20,7 @@ A failing run is cut down until every remaining call is needed. The same seed gi
 ## What works today
 - Trials on the bundled sample, an uploaded `.wasm` or a testnet contract ID.
 - The sample's two flaws are found; the mended version holds.
-- Results can be recorded on Stellar testnet with the visitor's Freighter wallet, co-signed by the server, in the `TrialRegistry` contract (`CC4XEZUHFWMHPTIWPJFMKGC5MN4JCS4GMXN5FWQAXKAOGLGPOQFX4H6C`).
+- Results can be recorded on Stellar testnet with the visitor's Freighter wallet, co-signed by the server, in the `TrialRegistry` contract (`CCUARFHKNBCD4HOTKQK6QFSIQVK4SMREVEUWIUAEE5Y4QTXNAQFA4TBH`).
 
 ## Use of Stellar
 The contract under test runs in the real Soroban host, not a model of it. Its interface is read from the contract spec. Testnet is used to fetch contract code by ID and to store results that need two signatures.

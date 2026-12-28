@@ -134,7 +134,7 @@ sequenceDiagram
 
 | Contract | Purpose | Testnet |
 |---|---|---|
-| [`registry`](contracts/registry/src/lib.rs) | Public record of results. `record()` needs both the server's and the visitor's signature | [`CC4XEZUH...QFX4H6C`](https://stellar.expert/explorer/testnet/contract/CC4XEZUHFWMHPTIWPJFMKGC5MN4JCS4GMXN5FWQAXKAOGLGPOQFX4H6C) |
+| [`registry`](contracts/registry/src/lib.rs) | Public record of results. `record()` needs both the server's and the visitor's signature. A separate admin key can replace the server's key | [`CCUARFHK...FA4TBH`](https://stellar.expert/explorer/testnet/contract/CCUARFHKNBCD4HOTKQK6QFSIQVK4SMREVEUWIUAEE5Y4QTXNAQFA4TBH) |
 | [`token`](contracts/token/src/lib.rs) | Sample with two deliberate flaws, both off when `mended = true`. **Must not hold value** | [`CDL2FMAZ...KTHCZLD`](https://stellar.expert/explorer/testnet/contract/CDL2FMAZY3CBAOIRPRHWAQOHXWKTIN5Z3BAFA7WVX622AYJLSKTHCZLD) |
 
 The [trial runner](contracts/harness/src/lib.rs) in `contracts/harness` is not a contract: it is the native Rust program the server uses to run trials, and it is never deployed.
@@ -143,7 +143,7 @@ To test your own contract it needs `mint(to, amount: i128)` and `balance(id)`, p
 
 ## Example records
 
-Eleven records **made by the project author during testing**: ten by script from one test account ([`GCGX4SCV...`](https://stellar.expert/explorer/testnet/account/GCGX4SCV5M6D2VBQ2MDQJ6SVLNQL2C2N3EGSMNODAEIIYBVHCIND7PUP)), and one signed by hand with Freighter. They are examples, not user activity. Each tested the sample contract as written.
+Eleven records **made by the project author during testing**: ten by script from one test account ([`GCGX4SCV...`](https://stellar.expert/explorer/testnet/account/GCGX4SCV5M6D2VBQ2MDQJ6SVLNQL2C2N3EGSMNODAEIIYBVHCIND7PUP)), and one signed by hand with Freighter. They are examples, not user activity. Each tested the sample contract as written. They are stored in the [first registry](https://stellar.expert/explorer/testnet/contract/CC4XEZUHFWMHPTIWPJFMKGC5MN4JCS4GMXN5FWQAXKAOGLGPOQFX4H6C), which was replaced so that the server's key can be changed.
 
 | # | Rule | Calls | Seed | Broke at call | Transaction |
 |---|---|---|---|---|---|
@@ -210,7 +210,7 @@ The [`Dockerfile`](Dockerfile) builds the contract, the runner and the site. On 
 
 ```text
 PORT=8080
-REGISTRY_ID=CC4XEZUHFWMHPTIWPJFMKGC5MN4JCS4GMXN5FWQAXKAOGLGPOQFX4H6C
+REGISTRY_ID=CCUARFHKNBCD4HOTKQK6QFSIQVK4SMREVEUWIUAEE5Y4QTXNAQFA4TBH
 TRUST_PROXY=1
 CLIENT_IP_HEADER=x-real-ip
 STELLAR_SECRET=<testnet secret, set only in Railway>
@@ -232,7 +232,7 @@ Details and open items: [docs/SECURITY-AND-ACCESS.md](docs/SECURITY-AND-ACCESS.m
 - Random testing can miss a bug. "Held" means held for these calls with this seed.
 - Every signature is accepted during a trial, so **missing-authorisation bugs are out of scope**.
 - Token-style contracts and the two rules above only.
-- A contract can detect the test environment and behave differently.
+- The trial uses testnet's network ID and a seed-based ledger and time, but a determined contract can still detect a test (signatures are mocked) and behave differently.
 - The supply rule does not call `transfer_from`. Random amounts are 1 to 120.
 - Records are testnet only, and the registry keeps each entry live for about 30 days.
 
