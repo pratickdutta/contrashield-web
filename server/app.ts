@@ -19,7 +19,7 @@ export interface Chain {
   /** Sends the signed transaction and returns its hash. */
   submit: (signed: string) => Promise<{ tx: string; pending?: boolean }>
 }
-export interface Job { rule: string; calls: number; seed: number; flag: boolean; wasm: Buffer }
+export interface Job { rule: string; calls: number; seed: number; flag: boolean; wasm: Buffer; limit: number }
 
 export interface Options {
   dist: string
@@ -37,7 +37,8 @@ export interface Options {
   ipHeader?: string
 }
 
-const TIMEOUT = 45_000
+// a stranger's contract gets less time than the sample: one of them must not hold the server for long
+const SAMPLE_TIMEOUT = 45_000, STRANGER_TIMEOUT = 15_000
 /** Why the runner died, in words for the visitor; null when it is our own fault. */
 export const died = (e: { killed?: boolean; signal?: string | null; code?: unknown }) =>
   e.killed ? 'The trial took too long on this server. Try fewer calls.' : e.signal || e.code === 134 ? 'The contract used too much memory and was stopped.' : null
@@ -47,7 +48,7 @@ const harness = (bin: string) => (job: Job, signal: AbortSignal) => new Promise<
   const args = [job.rule, String(job.calls), String(job.seed), String(job.flag)]
   // a stranger's contract can eat memory across calls, so Linux caps the process (and runs it behind the web server)
   const [cmd, argv] = process.platform === 'linux' ? ['/usr/bin/prlimit', ['--as=200000000', '--core=0', '/usr/bin/nice', bin, ...args]] : [bin, args]
-  const child = execFile(cmd, argv, { signal, timeout: TIMEOUT, maxBuffer: 64 * 1024, windowsHide: true, env: {} }, (e, out) => (e ? fail(e) : done(out)))
+  const child = execFile(cmd, argv, { signal, timeout: job.limit, maxBuffer: 64 * 1024, windowsHide: true, env: {} }, (e, out) => (e ? fail(e) : done(out)))
   child.stdin!.on('error', () => {}); child.stdin!.end(job.wasm)
 })
 
@@ -77,7 +78,7 @@ export function app({ dist, run, bin = '', sample = '', chain, perMinute = 20, a
   const { files, hashes } = load(dist), runner = run ?? harness(bin), ready = !!run || (existsSync(bin) && existsSync(sample))
   const sampleWasm = existsSync(sample) ? readFileSync(sample) : Buffer.from('\0asm')
   const csp = `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' ${[...hashes].join(' ')}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`
-  const hits = new Map<string, { n: number; until: number }>(), running = new Set<string>()
+  const hits = new Map<string, { n: number; until: number }>(), running = new Set<string>(), used = { sample: 0, stranger: 0 }
   // addresses leave memory about a minute after their window ends, also on a quiet server
   const sweep = setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (v.until <= now) hits.delete(k) }, 30_000).unref()
 
@@ -130,7 +131,6 @@ export function app({ dist, run, bin = '', sample = '', chain, perMinute = 20, a
     if (q.source === 'testnet' && !chain) return json(res, 503, { error: 'Testnet is not set up on this server.' })
     if (res.destroyed) return
     if (running.has(ip)) return json(res, 429, { error: 'Your last trial is still running. Try again in a few seconds.' }, { 'retry-after': '5' })
-    if (running.size >= atOnce) return json(res, 503, { error: 'The server is busy. Try again in a few seconds.' }, { 'retry-after': '5' })
     // a visitor who leaves or presses Stop ends the process and frees the slot
     const gone = new AbortController(), leave = () => gone.abort()
     running.add(ip); res.on('close', leave)
@@ -143,10 +143,16 @@ export function app({ dist, run, bin = '', sample = '', chain, perMinute = 20, a
     let wasm: Buffer = sampleWasm
     if (q.source === 'upload') wasm = Buffer.from(q.wasm!, 'base64')
     else if (q.source === 'testnet') {
-      try { wasm = await chain!.fetchWasm(q.contractId!) } catch (e) { console.error('fetch failed:', e); return json(res, 404, { error: 'No contract code was found on testnet for that ID.' }) }
+      try { wasm = await chain!.fetchWasm(q.contractId!) } catch (e) { console.error('fetch failed:', e); return json(res, 404, { error: 'No code came back for that ID. Built-in asset contracts such as XLM have none, or testnet did not answer.' }) }
     }
     if (wasm.length > MAX_WASM) return json(res, 413, { error: 'The contract file is over 128 KB.' })
-    const out = JSON.parse(await runner({ rule: q.rule, calls: q.calls, seed: q.seed, flag: q.source === 'mended', wasm }, signal))
+    // the sample and strangers' contracts have their own slots, so neither can block the other
+    const own = q.source === 'written' || q.source === 'mended', slot = own ? 'sample' : 'stranger'
+    if (used[slot] >= atOnce) return json(res, 503, { error: 'The server is busy. Try again in a few seconds.' }, { 'retry-after': '5' })
+    used[slot]++
+    let line: string
+    try { line = await runner({ rule: q.rule, calls: q.calls, seed: q.seed, flag: q.source === 'mended', wasm, limit: own ? SAMPLE_TIMEOUT : STRANGER_TIMEOUT }, signal) } finally { used[slot]-- }
+    const out = JSON.parse(line)
     if (out.error) return json(res, 422, { error: out.error })
     const hash = createHash('sha256').update(wasm).digest()
     const reply: Record<string, unknown> = { ...out, wasmHash: hash.toString('hex') }

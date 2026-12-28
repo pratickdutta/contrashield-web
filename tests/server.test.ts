@@ -41,6 +41,17 @@ test('bad requests are refused', async () => {
   const chunked = await new Promise<number>((done) => { const q = request(`${base}/api/trials`, { method: 'POST', headers: { 'content-type': 'application/json', 'transfer-encoding': 'chunked' } }, (r) => done(r.statusCode!)); q.end('{}') })
   assert.equal(chunked, 411)
 })
+test('a slow stranger contract does not block the sample, and gets less time', async () => {
+  const limits: number[] = []; let release = () => {}
+  const base = await start({ run: (job) => { limits.push(job.limit); return job.limit < 45_000 ? new Promise((done) => { release = () => done('{"broke":null,"held":500}') }) : Promise.resolve('{"broke":null,"held":500}') }, trustProxy: true })
+  const from = (ip: string, body: unknown) => post(base, body, { 'x-forwarded-for': ip })
+  const slow = from('1.1.1.1', { ...good, source: 'upload', wasm: Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]).toString('base64') })
+  for (let i = 0; i < 400 && !limits.length; i++) await new Promise((r) => setTimeout(r, 5))
+  assert.equal(limits.length, 1, 'the uploaded contract reached the runner')
+  assert.equal((await from('2.2.2.2', good)).status, 200)
+  release(); assert.equal((await slow).status, 200); assert.deepEqual(limits, [15_000, 45_000])
+})
+
 test('rate limit, busy limit and hidden errors', async () => {
   const slow = await start({ perMinute: 2 }); await post(slow, good); await post(slow, good); const r = await post(slow, good); assert.equal(r.status, 429); assert.ok(r.headers.get('retry-after'))
   assert.equal((await post(await start({ atOnce: 0 }), good)).status, 503)
