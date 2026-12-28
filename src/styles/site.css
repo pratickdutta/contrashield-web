@@ -135,7 +135,8 @@ html:not(.js) .act { height: auto } html:not(.js) .pin { position: relative; hei
 .view canvas { opacity: 0; transition: opacity 600ms } .view canvas.ready { opacity: 1 } .hall .view canvas { position: sticky; top: 0; height: 100svh; max-height: 100% } .go .btn { width: 100% }
 @media (max-width: 899px) { .hall .view canvas { position: absolute; height: 100% } }
 @media (max-width: 719px) { .go:not(.rest) { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--sumi) 26%) } .hall .panel { padding-bottom: 110px } }
-.pair { display: flex; flex-wrap: wrap; gap: 16px 24px } .pair .choice span { padding: 0 14px } .result { scroll-margin: 90px 0 40px }
+.pair { display: flex; flex-wrap: wrap; gap: 16px 24px } .pair .choice span { padding: 0 14px }
+.choice span { white-space: nowrap } @media (max-width: 420px) { .choice span { padding: 0 12px } } @media (max-width: 359px) { .choice span { padding: 0 7px; font-size: .875rem } } .result { scroll-margin: 90px 0 40px }
 .hall.flip { grid-template-columns: 5fr 7fr } .hall.flip .view { order: 2; background: #0b0909 } .hall.flip .panel { background: linear-gradient(90deg, var(--sumi), #0b0909) } .view canvas:focus-visible { outline-offset: -4px } .view .grab { cursor: grab } .view .grab:active { cursor: grabbing }
 .wide-text img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover } .wide-text h2 { margin-bottom: 16px }
 @media (max-width: 899px) { .hall.flip { grid-template-columns: 1fr } .hall.flip .view { order: -1; min-height: 56svh } }
