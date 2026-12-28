@@ -6,8 +6,9 @@ import type { Chain } from './app.ts'
 const RPC = 'https://soroban-testnet.stellar.org'
 const passphrase = Networks.TESTNET
 
-export function testnet(secret?: string, registry?: string): Chain {
-  const server = new rpc.Server(RPC, { timeout: 15_000 }), key = secret && registry ? Keypair.fromSecret(secret) : null
+/** `server` is replaced in tests only. */
+export function testnet(secret?: string, registry?: string, server = new rpc.Server(RPC, { timeout: 15_000 })): Chain {
+  const key = secret && registry ? Keypair.fromSecret(secret) : null
   if (key && !StrKey.isValidContract(registry!)) throw new Error('REGISTRY_ID is not a contract address')
 
   return {
