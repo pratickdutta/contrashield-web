@@ -145,6 +145,18 @@ impl<'a> World<'a> {
                 return Err("initialize() was refused.");
             }
         }
+        // tokens created during setup are part of the supply
+        if rule == Rule::Token {
+            for i in 0..ACCOUNTS {
+                let held = w.number("balance", w.vals(&[w.who[i].into_val(&w.e)]))?;
+                w.minted = w.minted.saturating_add(held);
+            }
+            for name in ["total_supply", "supply"] {
+                if t.fns.get(name).is_some_and(|i| i.is_empty()) && w.number(name, w.vals(&[]))? != w.minted {
+                    return Err("The supply after setup does not match the balances of the test accounts, so the supply rule cannot be checked.");
+                }
+            }
+        }
         // the allowance rule needs owners that hold something to spend
         if rule == Rule::Allowance {
             for i in 0..4 {
