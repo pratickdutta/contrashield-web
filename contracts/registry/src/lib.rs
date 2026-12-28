@@ -1,6 +1,8 @@
 //! A public record of trial results. A visitor records with their own wallet and pays the fee;
 //! the ContraShield server (the attester) must co-sign, so a result cannot be invented.
 #![no_std]
+#[cfg(test)]
+extern crate std;
 use soroban_sdk::{contract, contractevent, contractimpl, contracttype, Address, BytesN, Env};
 
 #[contracttype]
@@ -19,6 +21,7 @@ pub struct Trial {
 
 #[contracttype]
 enum Key {
+    Admin,
     Attester,
     Count,
     Trial(u32),
@@ -40,8 +43,17 @@ pub struct TrialRegistry;
 
 #[contractimpl]
 impl TrialRegistry {
-    pub fn __constructor(e: Env, attester: Address) {
+    /// The admin is a separate key, kept off the server: it can replace the server's key if that one leaks.
+    pub fn __constructor(e: Env, admin: Address, attester: Address) {
+        e.storage().instance().set(&Key::Admin, &admin);
         e.storage().instance().set(&Key::Attester, &attester);
+    }
+
+    pub fn set_attester(e: Env, attester: Address) {
+        let admin: Address = e.storage().instance().get(&Key::Admin).unwrap();
+        admin.require_auth();
+        e.storage().instance().set(&Key::Attester, &attester);
+        e.storage().instance().extend_ttl(KEEP, KEEP);
     }
 
     pub fn record(e: Env, reporter: Address, wasm_hash: BytesN<32>, rule: u32, seed: u32, calls: u32, broke_at: u32) -> u32 {
@@ -74,7 +86,7 @@ mod test {
     #[test]
     fn recording_needs_the_attester_and_the_reporter() {
         let e = Env::default();
-        let id = e.register(TrialRegistry, (Address::generate(&e),));
+        let id = e.register(TrialRegistry, (Address::generate(&e), Address::generate(&e)));
         let me = Address::generate(&e);
         let c = TrialRegistryClient::new(&e, &id);
         let h = BytesN::from_array(&e, &[7; 32]);
@@ -84,5 +96,20 @@ mod test {
         assert_eq!(c.count(), 1);
         assert_eq!(c.get(&0).unwrap().broke_at, 12);
         assert_eq!(c.get(&1), None);
+    }
+
+    #[test]
+    fn only_the_admin_replaces_the_attester() {
+        let e = Env::default();
+        let (admin, old, new) = (Address::generate(&e), Address::generate(&e), Address::generate(&e));
+        let id = e.register(TrialRegistry, (admin.clone(), old.clone()));
+        let c = TrialRegistryClient::new(&e, &id);
+        assert!(c.try_set_attester(&new).is_err());
+        e.mock_all_auths();
+        c.set_attester(&new);
+        assert_eq!(e.auths()[0].0, admin);
+        c.record(&Address::generate(&e), &BytesN::from_array(&e, &[7; 32]), &0, &1, &500, &0);
+        let signers: std::vec::Vec<Address> = e.auths().iter().map(|a| a.0.clone()).collect();
+        assert!(signers.contains(&new) && !signers.contains(&old));
     }
 }
