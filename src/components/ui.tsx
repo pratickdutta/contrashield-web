@@ -1,7 +1,12 @@
 import type { CSSProperties, PointerEvent, ReactNode } from 'react'
 
+// docs/logo/mark.svg without its tile, cropped to the sun so it reads at 30px
 export const Mark = () => (
-  <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="4.6" aria-hidden="true"><circle cx="20" cy="20" r="16.5" /><path d="M15.4 7.5v25M24.6 7.5v25" /></svg>
+  <svg viewBox="22 22 156 156" aria-hidden="true">
+    <circle cx="100" cy="100" r="72" fill="#c4120a" />
+    <path fill="#f3ede6" d="M70 56h18v96H70zM91 49h18v103H91zM112 56h18v96h-18z" />
+    <g transform="rotate(-32 100 110)" fill="#0d0c0c" stroke="#f3ede6" strokeWidth="4" strokeLinejoin="round"><path d="M22 105h56v10H22z" /><path d="M74 110l13-13 41 13-41 13z" /></g>
+  </svg>
 )
 /** The highlight on the lacquer follows the pointer. */
 export const shine = (e: PointerEvent<HTMLElement>) => e.currentTarget.style.setProperty('--x', `${e.nativeEvent.offsetX}px`)

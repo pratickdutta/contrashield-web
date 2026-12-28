@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/mark.svg" width="72" alt="ContraShield mark">
+<img src="public/mark.svg" width="96" alt="ContraShield mark">
 
 # ContraShield
 
