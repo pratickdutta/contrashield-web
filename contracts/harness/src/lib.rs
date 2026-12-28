@@ -8,6 +8,11 @@ use soroban_sdk::{
 };
 use std::collections::BTreeMap;
 
+/// sha256 of "Test SDF Network ; September 2015".
+const TESTNET: [u8; 32] = [
+    0xce, 0xe0, 0x30, 0x2d, 0x59, 0x84, 0x4d, 0x32, 0xbd, 0xca, 0x91, 0x5c, 0x82, 0x03, 0xdd, 0x44,
+    0xb3, 0x3f, 0xbb, 0x7e, 0xdc, 0x19, 0x05, 0x1e, 0xa3, 0x7a, 0xbe, 0xdf, 0x28, 0xec, 0xd4, 0x72,
+];
 pub const RUN: u32 = 32;
 pub const ACCOUNTS: usize = 8;
 pub const MAX_AMT: u32 = 120;
@@ -63,6 +68,8 @@ pub struct Target {
     fns: BTreeMap<String, Vec<ScSpecTypeDef>>,
     /// Value given to any boolean setup argument.
     flag: bool,
+    /// The trial's seed, which also sets the ledger's clock.
+    seed: std::cell::Cell<u32>,
 }
 
 pub type Result<T> = std::result::Result<T, &'static str>;
@@ -77,7 +84,7 @@ impl Target {
                 fns.insert(f.name.to_utf8_string_lossy(), inputs);
             }
         }
-        let t = Target { wasm, fns, flag };
+        let t = Target { wasm, fns, flag, seed: Default::default() };
         use ScSpecTypeDef as T;
         let has = |name: &str, want: &[&[T]]| {
             t.fns.get(name).is_some_and(|have| have.len() == want.len() && have.iter().zip(want).all(|(h, w)| w.contains(h)))
@@ -129,7 +136,12 @@ struct World<'a> {
 impl<'a> World<'a> {
     fn new(t: &'a Target, rule: Rule) -> Result<Self> {
         let e = Env::new_with_config(EnvTestConfig { capture_snapshot_at_drop: false });
-        e.ledger().set_sequence_number(100);
+        // look like testnet, not like a test: its network id, and a plausible ledger and time that follow the seed.
+        // This removes the obvious tells only; a determined contract can still find out.
+        let n = t.seed.get();
+        e.ledger().set_network_id(TESTNET);
+        e.ledger().set_sequence_number(1_500_000 + n % 2_000_000);
+        e.ledger().set_timestamp(1_790_000_000 + u64::from(n) * 37);
         // every signature is accepted: missing-authorisation bugs are out of scope
         e.mock_all_auths();
         let who: Vec<Address> = (0..ACCOUNTS).map(|_| Address::generate(&e)).collect();
@@ -277,6 +289,7 @@ pub fn shrink(t: &Target, mut calls: Vec<Call>, rule: Rule) -> Result<Vec<Call>>
 
 /// `Ok(None)` means the rule held in every call. An error means nothing can be concluded.
 pub fn trial(t: &Target, rule: Rule, total: u32, seed: u32) -> Result<Option<Broke>> {
+    t.seed.set(seed);
     let mut r = Rng(seed);
     let mut world = World::new(t, rule)?;
     let mut run = Vec::new();
