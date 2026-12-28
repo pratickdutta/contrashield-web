@@ -1,0 +1,27 @@
+/** Every Japanese string on the site. Nothing else in Japanese may be added without a reading and a meaning. */
+export interface Word { ja: string; kana: string; romaji: string; en: string; where: string }
+export const words: Word[] = [
+  { ja: '浪人', kana: 'ろうにん', romaji: 'rōnin', en: 'a warrior without a master', where: 'the figure on the rock' },
+  { ja: '矛盾', kana: 'むじゅん', romaji: 'mujun', en: 'contradiction, written as spear and shield', where: 'spear and shield' },
+  { ja: '矛', kana: 'ほこ', romaji: 'hoko', en: 'spear', where: 'spear and shield' },
+  { ja: '盾', kana: 'たて', romaji: 'tate', en: 'shield', where: 'spear and shield' },
+  { ja: '印', kana: 'しるし', romaji: 'shirushi', en: 'mark, seal', where: 'chapter 1' },
+  { ja: '誓い', kana: 'ちかい', romaji: 'chikai', en: 'vow', where: 'chapter 2' },
+  { ja: '試し', kana: 'ためし', romaji: 'tameshi', en: 'trial, test', where: 'chapter 3 and the Trials page' },
+  { ja: '妖怪', kana: 'ようかい', romaji: 'yōkai', en: 'spirit from folklore', where: 'chapter 4' },
+  { ja: '跡', kana: 'あと', romaji: 'ato', en: 'trace, track', where: 'chapter 5' },
+  { ja: '繕い', kana: 'つくろい', romaji: 'tsukuroi', en: 'mending', where: 'chapter 6' },
+  { ja: '合格', kana: 'ごうかく', romaji: 'gōkaku', en: 'passed (an exam)', where: 'the first stamp' },
+  { ja: '試験済', kana: 'しけんずみ', romaji: 'shiken-zumi', en: 'tested. Chosen because it does not say "safe"', where: 'the last stamp' },
+  { ja: '石橋を叩いて渡る', kana: 'いしばしをたたいてわたる', romaji: 'ishibashi o tataite wataru', en: 'knock on a stone bridge before you cross it', where: 'the stone bridge' },
+  { ja: '笠', kana: 'かさ', romaji: 'kasa', en: 'wide straw hat', where: 'on his head' },
+  { ja: '楯', kana: 'たて', romaji: 'tate', en: 'standing battlefield shield', where: 'Trials and Armour' },
+  { ja: '絵巻物', kana: 'えまきもの', romaji: 'emakimono', en: 'picture scroll, opened sideways', where: 'in his left hand' },
+  { ja: '鎧', kana: 'よろい', romaji: 'yoroi', en: 'armour', where: 'Armour page' },
+  { ja: '兜', kana: 'かぶと', romaji: 'kabuto', en: 'helmet', where: 'Armour page' },
+  { ja: '面頬', kana: 'めんぽお', romaji: 'menpō', en: 'face guard', where: 'Armour page' },
+  { ja: '胴', kana: 'どう', romaji: 'dō', en: 'body armour', where: 'Armour page' },
+  { ja: '袖', kana: 'そで', romaji: 'sode', en: 'shoulder guard', where: 'Armour page' },
+  { ja: '槍', kana: 'やり', romaji: 'yari', en: 'long spear', where: 'Armour page' },
+  { ja: '行き止まり', kana: 'いきどまり', romaji: 'ikidomari', en: 'dead end', where: 'the page for a wrong address' },
+]

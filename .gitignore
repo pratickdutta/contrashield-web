@@ -1,0 +1,14 @@
+node_modules/
+dist/
+assets-src/
+graphify-out/
+*.log
+.env*
+public/audio/
+previews/reference.jpg
+contracts/target/
+contracts/**/test_snapshots/
+figure-blender/
+previews/
+*.blend*
+.vite/

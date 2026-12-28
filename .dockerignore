@@ -1,0 +1,10 @@
+**/node_modules
+**/target
+**/.env*
+dist
+assets-src
+figure-blender
+previews
+public/audio
+graphify-out
+*.log
