@@ -45,9 +45,10 @@ export function testnet(secret?: string, registry?: string): Chain {
       if (Address.fromScAddress(call.contractAddress).toString() !== registry || String(call.functionName) !== 'record') throw new Error('not a record transaction')
       const sent = await server.sendTransaction(tx)
       if (sent.status === 'ERROR' || sent.status === 'TRY_AGAIN_LATER') throw new Error(`testnet refused the transaction: ${sent.status}`)
-      const done = await server.pollTransaction(sent.hash, { attempts: 20 })
-      if (done.status === rpc.Api.GetTransactionStatus.FAILED) throw new Error(`transaction ${sent.hash} failed`)
-      return { tx: sent.hash, pending: done.status !== rpc.Api.GetTransactionStatus.SUCCESS }
+      // once sent it may be on chain, so a failed lookup means unknown, not refused
+      const done = await server.pollTransaction(sent.hash, { attempts: 20 }).catch(() => null)
+      if (done?.status === rpc.Api.GetTransactionStatus.FAILED) throw new Error(`transaction ${sent.hash} failed`)
+      return { tx: sent.hash, pending: done?.status !== rpc.Api.GetTransactionStatus.SUCCESS }
     },
   }
 }
