@@ -10,4 +10,4 @@
 - **Personal data:** IP address in memory for about a minute; a connected wallet's public address is sent with a trial and becomes public if the visitor signs a record. No cookies or analytics.
 - **Contracts:** the sample token has deliberate flaws and must not hold value. The registry is testnet only.
 - **Open dependency advisories (OSV):** `crypto-bigint` 0.5.5 (timing), `curve25519-dalek` 4.1.4 (AVX-512 build only), `chrono` and `paste` (unmaintained). The runner holds no keys. `npm audit`: 0.
-- **Not done:** full 60-control checklist run.
+- **Not done:** no independent security audit.

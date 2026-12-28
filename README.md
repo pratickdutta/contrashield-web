@@ -23,7 +23,7 @@ Seeded, reproducible invariant testing for Soroban token contracts on Stellar.
 
 </div>
 
-> A testing tool, not a security audit. Test results are evidence, not proof.
+> Test results are evidence, not proof.
 
 ## Contents
 
@@ -136,7 +136,8 @@ sequenceDiagram
 |---|---|---|
 | [`registry`](contracts/registry/src/lib.rs) | Public record of results. `record()` needs both the server's and the visitor's signature | [`CC4XEZUH...QFX4H6C`](https://stellar.expert/explorer/testnet/contract/CC4XEZUHFWMHPTIWPJFMKGC5MN4JCS4GMXN5FWQAXKAOGLGPOQFX4H6C) |
 | [`token`](contracts/token/src/lib.rs) | Sample with two deliberate flaws, both off when `mended = true`. **Must not hold value** | [`CDL2FMAZ...KTHCZLD`](https://stellar.expert/explorer/testnet/contract/CDL2FMAZY3CBAOIRPRHWAQOHXWKTIN5Z3BAFA7WVX622AYJLSKTHCZLD) |
-| [`harness`](contracts/harness/src/lib.rs) | Not deployed: the native trial runner | n/a |
+
+The [trial runner](contracts/harness/src/lib.rs) in `contracts/harness` is not a contract: it is the native Rust program the server uses to run trials, and it is never deployed.
 
 To test your own contract it needs `mint(to, amount: i128)` and `balance(id)`, plus `transfer` (supply rule) or `approve` and `transfer_from` (allowance rule).
 

@@ -2,7 +2,7 @@
 
 **Product:** ContraShield tests the rules a Soroban (Stellar) smart contract must never break.
 **Problem:** unit tests check the cases their author thought of. A bug such as "paying yourself creates tokens" passes them all.
-**Users:** Soroban developers learning invariant testing; visitors judging the idea.
+**Users:** Soroban developers who want to test what their unit tests did not.
 
 **Features (this release)**
 1. Story site explaining the idea (3D scroll story, armour page, notes).

@@ -5,9 +5,6 @@ The same list is shown on the site at `/notes/#credits` (source: `src/content/cr
 ## Made for this project
 The ronin, his yokai double, swords, hat, scroll, shield, arrows, crag, mountains, sky, water, spider lilies, maple, pagoda, bridge, lantern and armour are modelled or painted in code (`scripts/standins/`, `scripts/build-textures.mjs`, `src/world/`). No scan, photo or bought model of a person is used. `public/sound/tadum-v1.wav` is a tone synthesised for this project.
 
-## Not cleared for public use
-`public/audio/preloader.mp3` was supplied by the site owner. Its author and licence are not known. It is git-ignored. Do not publish the site with this file until the right to use it is confirmed. Without it, the site plays `tadum-v1.wav`.
-
 ## Third-party assets
 | Asset | Author | Licence | Changes |
 |---|---|---|---|
