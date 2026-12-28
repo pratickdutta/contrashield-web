@@ -27,11 +27,11 @@ Seeded, reproducible invariant testing for Soroban token contracts on Stellar.
 
 ## Contents
 
-[Description](#description) · [The idea](#the-idea) · [What it does](#what-it-does) · [Architecture](#architecture) · [How a trial works](#how-a-trial-works) · [Contracts](#smart-contracts) · [API](#api) · [Run it](#run-it) · [Deploy](#deploy) · [Security](#security) · [Limits](#limits) · [Layout](#project-layout)
+[Description](#description) · [The idea](#the-idea) · [What it does](#what-it-does) · [Architecture](#architecture) · [How a trial works](#how-a-trial-works) · [Contracts](#smart-contracts) · [Example records](#example-records) · [API](#api) · [Run it](#run-it) · [Deploy](#deploy) · [Security](#security) · [Limits](#limits) · [Layout](#project-layout)
 
 ## Description
 
-ContraShield is a web tool that tries to break a Soroban token contract before someone else does. You give it a compiled contract (the bundled sample, your own `.wasm`, or a testnet contract ID) and pick a rule that must never be false. The server deploys the contract into the Soroban host, sends it thousands of seeded random calls and checks the rule after each one. When the rule breaks, you get the shortest list of calls that reproduces it. You can then record the result on Stellar testnet with your own wallet, co-signed by the server.
+ContraShield is a web tool that tries to break a Soroban token contract before someone else does. You give it a compiled contract (the bundled sample, your own `.wasm`, or a testnet contract ID) and pick a rule that must never be false. The server deploys the contract into the Soroban host, sends it thousands of seeded random calls and checks the rule after each one. When the rule breaks, you get a minimal list of calls that reproduces it: every one left is needed. You can then record the result on Stellar testnet with your own wallet, co-signed by the server.
 
 It is for Soroban developers who have unit tests and want to know what those tests did not think of.
 
@@ -41,7 +41,7 @@ It is for Soroban developers who have unit tests and want to know what those tes
 
 矛盾 (*mujun*, "contradiction") joins the characters for spear and shield: a spear that pierces anything, and a shield that nothing pierces. Both claims cannot be true.
 
-A token contract makes the same kind of claim: *"my balances always add up to my supply."* Unit tests check the cases the author thought of. ContraShield throws thousands of random calls at the compiled contract, checks the rule after every one, and when it breaks, hands you the shortest list of calls that breaks it.
+A token contract makes the same kind of claim: *"my balances always add up to my supply."* Unit tests check the cases the author thought of. ContraShield throws thousands of random calls at the compiled contract, checks the rule after every one, and when it breaks, hands you a list of calls that breaks it with nothing to spare.
 
 The bundled sample token passes the obvious tests and still has two flaws:
 
@@ -55,14 +55,14 @@ transfer(B, B, 45)      <- paying yourself creates tokens: supply 100, balances 
 
 | | |
 |---|---|
-| **Test any token** | The bundled sample, your own `.wasm` upload (128 KB max), or a testnet contract ID |
+| **Test your token** | The bundled sample, your own `.wasm` upload (128 KB max), or a testnet contract ID |
 | **Two rules** | **Supply:** balances add up to everything minted. **Allowance:** nobody spends more than was approved in total |
 | **Reproducible** | Same contract, rule, seed and call count give the same result |
 | **Minimal proof** | A failing run is shrunk until every remaining call is needed |
 | **On-chain record** | Connect [Freighter](https://www.freighter.app/) and record the result on testnet, co-signed by the server |
 | **No accounts, no database** | Nothing to sign up for |
 
-![A broken rule with the shortest list of calls](docs/images/trials.jpg)
+![A broken rule with the calls that are needed to break it](docs/images/trials.jpg)
 
 ## Architecture
 
@@ -108,7 +108,7 @@ flowchart LR
 3. It deploys into a fresh in-memory ledger and sends seeded random calls between 8 accounts, starting a new ledger every 32 calls.
 4. It keeps its own books (what was minted, approved, spent) and checks the rule after every call. It does not trust the contract's answers about these.
 5. On a break it removes calls one at a time while the rule still breaks, then replays the result to confirm it.
-6. If the contract refuses every call of one kind, the answer is **inconclusive**, not "passed".
+6. If the contract refuses every call of one kind, nothing can be concluded: the page shows why, not "passed".
 
 ### Recording a result on testnet
 
@@ -140,6 +140,26 @@ sequenceDiagram
 The [trial runner](contracts/harness/src/lib.rs) in `contracts/harness` is not a contract: it is the native Rust program the server uses to run trials, and it is never deployed.
 
 To test your own contract it needs `mint(to, amount: i128)` and `balance(id)`, plus `transfer` (supply rule) or `approve` and `transfer_from` (allowance rule).
+
+## Example records
+
+Eleven records **made by the project author during testing**: ten by script from one test account ([`GCGX4SCV...`](https://stellar.expert/explorer/testnet/account/GCGX4SCV5M6D2VBQ2MDQJ6SVLNQL2C2N3EGSMNODAEIIYBVHCIND7PUP)), and one signed by hand with Freighter. They are examples, not user activity. Each tested the sample contract as written.
+
+| # | Rule | Calls | Seed | Broke at call | Transaction |
+|---|---|---|---|---|---|
+| 1 | Supply | 2,000 | 1467 | 243 | [`986a30939c`](https://stellar.expert/explorer/testnet/tx/986a30939c6f6cd6da8dabc33f674b1e4cfabcdab6ff1e5473868131642cd0f3) |
+| 2 | Allowance | 2,000 | 1467 | 1,046 | [`440bc85b5e`](https://stellar.expert/explorer/testnet/tx/440bc85b5ef79cb7dbecee51a08e5925dff8220a9bc978148be8fd219daa9bfc) |
+| 3 | Supply | 1,000 | 7 | 55 | [`56ab8e5d30`](https://stellar.expert/explorer/testnet/tx/56ab8e5d30a3197528a906a2676730311060cf14b1f9a58227abe9da18831d2c) |
+| 4 | Allowance | 1,000 | 7 | 94 | [`075f50b93c`](https://stellar.expert/explorer/testnet/tx/075f50b93c010b50a51ead72b0816d4cda2f3ff4429b872dd5ade21b7d26444a) |
+| 5 | Supply | 5,000 | 42 | 49 | [`2cb92ba3b8`](https://stellar.expert/explorer/testnet/tx/2cb92ba3b87ea2d7aa3c61195ee210d6778e54eb3ae838cf74489212043a766d) |
+| 6 | Allowance | 5,000 | 42 | 153 | [`9c69704ad1`](https://stellar.expert/explorer/testnet/tx/9c69704ad13855bd1483dea8c00dfb93f4191de87d9da3ad619cfff94a37ff9a) |
+| 7 | Supply | 500 | 2026 | 11 | [`6951fc7761`](https://stellar.expert/explorer/testnet/tx/6951fc7761816edf037ba19731752e86abe9d7aff365496a92a4d2d8201cdc11) |
+| 8 | Allowance | 3,000 | 99 | 88 | [`e844658e8a`](https://stellar.expert/explorer/testnet/tx/e844658e8aa5b5e89cd61e53502b16f3c917796dfdc15b81371c71606d8a6087) |
+| 9 | Supply | 3,000 | 123456 | 17 | [`bed9dc3abe`](https://stellar.expert/explorer/testnet/tx/bed9dc3abe81de091dfc9fc6c7bae4015531bb611db206e9f6146cce2f555e33) |
+| 10 | Allowance | 2,000 | 999999 | 1,584 | [`66817f92b3`](https://stellar.expert/explorer/testnet/tx/66817f92b393109c9622efc76bb2825b244ebd42ab87d0db10be16240ac46c6b) |
+| 11 (Freighter) | Supply | 2,000 | 1467 | 243 | [`f26de32d9e`](https://stellar.expert/explorer/testnet/tx/f26de32d9ed45d63ddac75940a48b54ecd607b84ccc6c44ecd47ba41bc6525a7) |
+
+**Record your own:** connect Freighter (set to Testnet) on the [Trials page](https://contrashield.up.railway.app/trials/) **before** starting, run a trial, then click **Sign and record on testnet** within 3 minutes.
 
 ## API
 
@@ -200,7 +220,7 @@ Generate a domain for port `8080`, and turn on **Wait for CI** in the service se
 
 ## Security
 
-- Uploaded and testnet contracts are untrusted. They run inside the Soroban host, in a child process with an empty environment, a 45 s timeout and, on Linux, a 200 MB memory cap.
+- Uploaded and testnet contracts are untrusted. They run inside the Soroban host, in a child process with an empty environment, a timeout (45 s for the sample, 15 s for other contracts) and, on Linux, a 200 MB memory cap.
 - JSON only, capped bodies, same-origin POST, 20 requests a minute per visitor, one trial at a time.
 - The server never fetches a URL a visitor chose, and never submits anything except `record()` on its own registry.
 - CSP, HSTS, nosniff, frame deny. No cookies, no analytics.
@@ -213,7 +233,8 @@ Details and open items: [docs/SECURITY-AND-ACCESS.md](docs/SECURITY-AND-ACCESS.m
 - Every signature is accepted during a trial, so **missing-authorisation bugs are out of scope**.
 - Token-style contracts and the two rules above only.
 - A contract can detect the test environment and behave differently.
-- Records are testnet only.
+- The supply rule does not call `transfer_from`. Random amounts are 1 to 120.
+- Records are testnet only, and the registry keeps each entry live for about 30 days.
 
 ## Project layout
 
@@ -222,7 +243,7 @@ contracts/   token (sample), registry, harness (trial runner)
 server/      HTTP server, limits, testnet calls
 src/         pages, components, Three.js world, shared request checks
 tests/       server and rig tests
-docs/        PRD, architecture, security, frontend spec, tickets, PDF guide
+docs/        PRD, architecture, security, frontend spec, tickets, pitch deck
 scripts/     code-built models, textures and fonts
 ```
 

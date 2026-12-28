@@ -1,7 +1,7 @@
 # ContraShield: written submission
 
 ## In one line
-Seeded random testing that breaks a Soroban token contract's rules and hands you the shortest proof.
+Seeded random testing that breaks a Soroban token contract's rules and hands you a minimal proof.
 
 **Live:** https://contrashield.up.railway.app  
 **Code:** https://github.com/pratickdutta/contrashield-web
